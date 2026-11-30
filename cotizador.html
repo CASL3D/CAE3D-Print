@@ -3174,9 +3174,58 @@ function pubInit() {
     '@placeholder: 10 dígitos': '@placeholder: 10 digits', '@placeholder: Uso de la pieza, acabado, fecha que la necesitas…': '@placeholder: What the part is for, finish, date you need it…',
     '@aria-label: Pasos de la cotización': '@aria-label: Quote steps', '@aria-label: Menos': '@aria-label: Less', '@aria-label: Más': '@aria-label: More', '@aria-label: Paso anterior': '@aria-label: Previous step',
     '@aria-label: Vista 3D del bucket con las piezas acomodadas; arrastra para girar': '@aria-label: 3D view of the bucket with the parts nested; drag to rotate',
-    '@aria-label: Vista 3D de la pieza; arrastra para girar': '@aria-label: 3D view of the part; drag to rotate'
+    '@aria-label: Vista 3D de la pieza; arrastra para girar': '@aria-label: 3D view of the part; drag to rotate',
+    '⚠ Necesita reparación:': '⚠ Needs repair:',
+    'usa "Reparar automáticamente" o el asistente de reparación de Magics. Mientras tanto, el volumen y el precio pueden no ser exactos.': 'use "Repair automatically" or the Magics repair wizard. Meanwhile, the volume and price may not be exact.',
+    '⚠ Detalles menores:': '⚠ Minor details:', 'se pueden limpiar aquí sin Magics.': 'can be cleaned up here without Magics.',
+    'Archivo sano': 'Healthy file', ', con varios cuerpos.': ', with several bodies.',
+    'Este archivo trae': 'This file contains', '. ¿Quieres cotizarlos como piezas separadas?': '. Do you want to quote them as separate parts?',
+    ' (las cavidades internas se quedan con su cuerpo)': ' (internal cavities stay with their body)', '(las cavidades internas se quedan con su cuerpo)': '(internal cavities stay with their body)',
+    'Reparado aquí:': 'Repaired here:', 'sin cambios': 'no changes',
+    'La pieza mide menos de 12 mm; si el archivo está en pulgadas, cambia la unidad.': 'The part is under 12 mm; if the file is in inches, change the unit.',
+    'No se reconoce como STL válido.': 'Not recognized as a valid STL.', 'el OBJ no tiene caras.': 'the OBJ has no faces.',
+    'el 3MF no es un archivo zip válido.': 'the 3MF is not a valid zip file.',
+    'No se pudo calcular el volumen (¿malla abierta?).': 'Could not calculate the volume (open mesh?).',
+    'No se pudo descargar el STL.': 'Could not download the STL.', 'La descarga no está disponible en esta vista.': 'Download is not available in this view.',
+    'La descarga no está disponible en esta vista. Abre el cotizador en claude.ai para descargar el PDF.': 'Download is not available in this view. Open the quote tool on claude.ai to download the PDF.',
+    'No se pudo cargar el generador de PDF. Recarga la página.': 'Could not load the PDF generator. Reload the page.',
+    'Descarga cancelada.': 'Download canceled.', 'Ya hay una descarga pendiente; acéptala o espera un momento.': 'A download is already pending; accept it or wait a moment.',
+    'Aquí no se puede abrir el menú de compartir; el PDF se descargó: envíalo desde tus Descargas.': 'The share menu cannot be opened here; the PDF was downloaded: send it from your Downloads.',
+    'Se regresó al archivo original.': 'Restored the original file.',
+    'Compartir PDF': 'Share PDF', 'Volver a abrirla': 'Reopen it', '✕ Cerrar vista previa': '✕ Close preview',
+    'Descargar PDF': 'Download PDF', 'Asignar folio, guardar y descargar PDF': 'Assign folio, save and download PDF', '+ Agregar comentario': '+ Add comment',
+    '@aria-label: Cambiar a español': '@aria-label: Switch to Spanish',
   };
   const RX = [
+    [/^(\d+) cuerpos separados$/, '$1 separate bodies'], [/el OBJ no tiene caras\./g, 'the OBJ has no faces.'], [/el 3MF no es un archivo zip válido\./g, 'the 3MF is not a valid zip file.'], [/No se reconoce como STL válido\./g, 'Not recognized as a valid STL.'],
+    [/^Se imprime en (\d+) secciones$/, 'Printed in $1 sections'],
+    [/^de ~([\d.,× ]+) mm y se ensambla\. El estimado ya lo considera\.$/, 'of ~$1 mm and assembled. The estimate already accounts for it.'],
+    [/^La pieza no cabe en el bucket \((.+)\): elige seccionar\.$/, 'The part does not fit in the bucket ($1): choose to section it.'],
+    [/^([✓⚠]) (Normales|Bordes malos \(abiertos\)|Huecos \/ contornos abiertos|Bordes con más de 2 caras|Cuerpos \(shells\)|Shells de ruido|Triángulos degenerados|Triángulos duplicados \/ dobles superficies)(.*)$/, (m, ic, lb, rest) => {
+      const L = { 'Normales': 'Normals', 'Bordes malos (abiertos)': 'Bad (open) edges', 'Huecos / contornos abiertos': 'Holes / open contours', 'Bordes con más de 2 caras': 'Edges with more than 2 faces', 'Cuerpos (shells)': 'Bodies (shells)', 'Shells de ruido': 'Noise shells', 'Triángulos degenerados': 'Degenerate triangles', 'Triángulos duplicados / dobles superficies': 'Duplicate triangles / double surfaces' };
+      rest = rest.replace(/^: ninguno$/, ': none').replace(/^ correctas$/, ' correct').replace(/(\d+) cuerpo\(s\) invertido\(s\)/, '$1 inverted body(ies)').replace(/(\d+) bordes con caras volteadas/, '$1 edges with flipped faces').replace(/ \+ (\d+) cavidad\(es\) interna\(s\)/, ' + $1 internal cavity(ies)');
+      return ic + ' ' + L[lb] + rest; }],
+    [/^Solo limpiar: (.*)$/, (m, a) => 'Clean up only: ' + a.replace(/quitar (\d+) shell\(s\) de ruido/, 'remove $1 noise shell(s)').replace('voltear normales', 'flip normals').replace('quitar duplicados', 'remove duplicates').replace('quitar degenerados', 'remove degenerates')],
+    [/(\d+) hueco\(s\) cerrado\(s\)/g, '$1 hole(s) closed'], [/(\d+) normal\(es\) corregida\(s\)/g, '$1 normal(s) fixed'], [/(\d+) cuerpo\(s\) volteado\(s\)/g, '$1 body(ies) flipped'],
+    [/(\d+) triángulo\(s\) degenerado\(s\)/g, '$1 degenerate triangle(s)'], [/(\d+) duplicado\(s\)/g, '$1 duplicate(s)'], [/(\d+) doble\(s\) superficie\(s\)/g, '$1 double surface(s)'],
+    [/(\d+) aleta\(s\) sueltas/g, '$1 loose fin(s)'], [/(\d+) shell\(s\) de ruido/g, '$1 noise shell(s)'],
+    [/(\d+) hueco\(s\) no planos se cerraron con un punto al centro: revisa la forma\./, '$1 non-planar hole(s) were closed with a center point: check the shape.'],
+    [/^Volumen: /, 'Volume: '],
+    [/^Archivo limpiado: (.+)\.$/, 'File cleaned up: $1.'],
+    [/^(.+) se dividió en (\d+) piezas\.$/, '$1 was split into $2 parts.'],
+    [/^(.+): reparado, la malla quedó cerrada\.$/, '$1: repaired, the mesh is now closed.'],
+    [/^(.+): reparado; aún quedan detalles, revisa la lista\.$/, '$1: repaired; some details remain, check the list.'],
+    [/^Geometría de (.+) recuperada; la cantidad y el precio no cambian\.$/, 'Geometry of $1 restored; quantity and price are unchanged.'],
+    [/^PDF listo: (.+)$/, 'PDF ready: $1'], [/^No se pudo descargar el PDF \((.*)\)\.$/, 'Could not download the PDF ($1).'],
+    [/^No se pudo leer (.+)\.$/, 'Could not read $1.'], [/^No se pudo leer (la pieza|el archivo)\.$/, (m, w) => 'The ' + (w === 'la pieza' ? 'part' : 'file') + ' could not be read.'],
+    [/el navegador bloqueó el lector de STEP\./g, 'the browser blocked the STEP reader.'], [/el lector de STEP no se inicializó\./g, 'the STEP reader did not initialize.'],
+    [/no se pudo iniciar el lector de STEP/g, 'could not start the STEP reader'], [/no contiene sólidos legibles\./g, 'contains no readable solids.'],
+    [/esta versión del lector no soporta (IGES|BREP)\./g, 'this reader version does not support $1.'],
+    [/compresión del 3MF no soportada por este navegador\./g, '3MF compression is not supported by this browser.'],
+    [/el 3MF no contiene un modelo 3D\./g, 'the 3MF contains no 3D model.'], [/el 3MF no tiene piezas en su plataforma\./g, 'the 3MF has no parts on its build plate.'],
+    [/Si el problema sigue, exporta la pieza como STL\./g, 'If the problem persists, export the part as STL.'],
+    [/es un formato nativo de CAD que el navegador no puede leer; expórtalo como STEP, IGES o STL desde tu programa de CAD\./g, 'is a native CAD format the browser cannot read; export it as STEP, IGES or STL from your CAD program.'],
+    [/formato no soportado \(usa STL, STEP, IGES, OBJ, 3MF o BREP\)\./g, 'unsupported format (use STL, STEP, IGES, OBJ, 3MF or BREP).'],
     [/^Sin envío · tipo de cambio \$([\d.]+) MXN\/USD$/, (m, n) => 'Shipping not included · exchange rate $' + n + ' MXN/USD'],
     [/\(aprox\.\)/g, '(approx.)'],
     [/^Estimado por (\d[\d,]*) pzas?$/, (m, n) => 'Estimated for ' + n + (n === '1' ? ' pc' : ' pcs')],
@@ -3234,7 +3283,7 @@ function pubInit() {
       if (lang === 'en') doNode(document.body); else revert(document.body);
       document.documentElement.lang = lang;
       document.title = lang === 'en' ? 'Online quote tool · CAE 3D Print' : 'Cotizador en línea · CAE 3D Print';
-      const b = document.getElementById('langBtn'); if (b) { b.textContent = lang === 'en' ? 'ES' : 'EN'; b.setAttribute('aria-label', lang === 'en' ? 'Cambiar a español' : 'Switch to English'); }
+      const b = document.getElementById('langBtn'); if (b) { b.textContent = lang === 'en' ? 'ES' : 'EN'; b.setAttribute('aria-label', lang === 'en' ? 'Switch to Spanish' : 'Cambiar a inglés'); }
       document.querySelectorAll('a[data-site]').forEach((a) => { const u = a.getAttribute('data-site'); a.href = u; });
     } finally { busy = false; }
   }
