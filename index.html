@@ -2860,7 +2860,7 @@ window.__GEO_BOX=GEO_BOX;
   const lang=()=>document.documentElement.lang==='en'?'en':'es';
   function sync(){ const b=document.getElementById('cotLang'); if(b){ b.textContent=lang()==='en'?'ES':'EN'; b.setAttribute('aria-label',lang()==='en'?'Cambiar a español':'Switch to English'); } }
   window.openCot=function(guide){
-    const u='cotizador.html?lang='+lang()+(guide?'&guide=1':'');
+    const u='cotizador.html?lang='+lang()+'&v=20261130'+(guide?'&guide=1':'');
     if(!loaded||guide){ fr.src=u; loaded=true; } else { try{ fr.contentWindow.postMessage({lang:lang()},'*'); }catch(e){} }
     ov.hidden=false; document.body.style.overflow='hidden'; sync();
     try{ if(location.hash!=='#cotizador') location.hash='cotizador'; }catch(e){}
