@@ -3299,7 +3299,7 @@ function pubInit() {
       document.title = lang === 'en' ? 'Online quote tool · CAE 3D Print' : 'Cotizador en línea · CAE 3D Print';
       const b = document.getElementById('langBtn'); if (b) { b.textContent = lang === 'en' ? 'ES' : 'EN'; b.setAttribute('aria-label', lang === 'en' ? 'Switch to Spanish' : 'Cambiar a inglés'); }
       document.querySelectorAll('a[data-site]').forEach((a) => { const u = a.getAttribute('data-site'); a.href = u; });
-    } finally { busy = false; }
+    } finally { if (mo) mo.takeRecords(); busy = false; }
   }
   mo = new MutationObserver((ms) => {
     if (busy || lang !== 'en') return; busy = true;
@@ -3309,7 +3309,7 @@ function pubInit() {
         else if (m.type === 'attributes') { const o = origA.get(m.target) || {}; o[m.attributeName] = m.target.getAttribute(m.attributeName); origA.set(m.target, o); doNode(m.target); }
         else m.addedNodes.forEach((n) => doNode(n));
       });
-    } finally { busy = false; }
+    } finally { mo.takeRecords(); busy = false; }
   });
   mo.observe(document.body, { childList: true, subtree: true, characterData: true });
   function setLang(l) { lang = l; try { localStorage.setItem('cae_lang', l); } catch (e) {} apply(); }
