@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-1XNTRLBWEQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-1XNTRLBWEQ', { send_page_view: window.self === window.top });
+</script>
 <title>Cotizador en línea · CAE 3D Print</title>
 <meta name="description" content="Cotizador en línea de impresión 3D industrial HP Multi Jet Fusion en Nylon 12. Precio estimado en MXN y USD al instante.">
 <link rel="canonical" href="https://casl3d.github.io/CAE3D-Print/cotizador.html">
@@ -648,7 +655,7 @@ const OCCT_VER = '0.0.23';
 const DEFAULT_CFG = {
   tc: 18.3, factor: 0.93, rv: 0.00018, ra: 0.0005, rb: 0.00004, iva: 0.16, credMXN: 4000, credUSD: 200,
   bucketX: 380, bucketY: 284, bucketZ: 380, density: 0.12, tiltY: 20, compOn: false, compMargin: 5, compDown: true, compUp: true, compFloor: 60, bigOn: false, joinFix: 0, joinCm2: 0, paintRate: 0, tcSource: 'bbva_venta', bucketBase: 2100, tiers: [{ b: 1, pct: 5 }, { b: 2, pct: 7 }, { b: 5, pct: 10 }, { b: 8, price: 1680 }, { b: 12, price: 1450 }, { b: 15, price: 1250 }], ramp: true, rampFrom: 5, shipServ: 'dhl', shipZone: 'C', shipOrigin: 1, shipFuel: 18.94, shipDisc: 5, shipDemand: 1.75, shipProt: 0, shipTare: 0.15, shipPack: 60, shipMargin: 0, shipPad: 0.5, shipDensity: 1.01, shipWrap: 2, shipWall: 0.5, shipMaxKg: 25, etnBase: 250, etnIncl: 5, etnKg: 25, hvOn: true, hvCap1: 100, hvPrice1: 1375, hvCap2: 240, hvPrice2: 1190, hollowMin: 7, hollowWall: 3,
-  prefix: 'COT-', lastFolio: 829, material: 'Nylon 12 (PA12) · HP MJF', entrega: '5 a 7 días hábiles',
+  prefix: 'COT-', lastFolio: 829, minOrderMXN: 500, material: 'Nylon 12 (PA12) · HP MJF', entrega: '5 a 7 días hábiles',
   comments: [
     { on: true, text: 'La presente cotización se encuentra expresada en {MONEDA}.' },
     { on: true, text: 'Condiciones de pago: 50% de anticipo y 50% al momento del envío.' },
@@ -913,9 +920,11 @@ function totals(quote) {
   const base = r2(lines.reduce((a, l) => a + l.total, 0) + postTotal);
   const dv = Math.max(0, Number(quote.descVal) || 0);   // discount on parts and paint (shipping is not discounted)
   const desc = r2(Math.min(base, quote.descTipo === 'monto' ? dv : base * Math.min(dv, 100) / 100));
-  const subtotal = r2(base - desc + envio);
+  const minCur = quote.moneda === 'USD' ? r2((cfg.minOrderMXN == null ? 500 : Number(cfg.minOrderMXN)) / (Number(quote.rates.tc) || cfg.tc || 18)) : (cfg.minOrderMXN == null ? 500 : Number(cfg.minOrderMXN));
+  const net = r2(base - desc), minAdj = (net > 0 && minCur > 0 && net < minCur) ? r2(minCur - net) : 0;
+  const subtotal = r2(net + minAdj + envio);
   const iva = r2(subtotal * quote.rates.iva);
-  return { lines, post, postTotal, envio, base, desc, subtotal, iva, total: r2(subtotal + iva) };
+  return { lines, post, postTotal, envio, base, desc, minAdj, minCur, subtotal, iva, total: r2(subtotal + iva) };
 }
 // the client sends the shipping label: tell them the box(es) and the approximate weight to prepare it
 function guideInfo(quote) {
@@ -2224,6 +2233,7 @@ function meshCard(p) {
 
 /* ------------------------------------------------------------------ files */
 async function addFiles(files) {
+  try { gtag('event', 'quote_file_upload', { files: files.length }); } catch (e) {}
   $('#savedBanner').hidden = true;
   for (const file of files) {
     const ext = (file.name.split('.').pop() || '').toLowerCase(), kind = FORMATS[ext];
@@ -2751,7 +2761,7 @@ function renderPreview() {
     t.post.map((l) => '<tr><td></td><td></td><td><b>Pintura</b>' + (l.p.paintColor ? ' · ' + esc(l.p.paintColor) : '') + '<div style="font-size:10px;color:var(--muted)" title="' + esc(l.p.name) + '">' + esc(shortName(l.p.name, 46)) + '</div></td><td></td><td></td><td class="c">' + l.p.qty + '</td><td class="r">' + money(l.unit) + '</td><td class="r"><b>' + money(l.total) + '</b></td></tr>').join('') +
     (q.shipServ === 'none' ? '<tr class="ship"><td></td><td></td><td colspan="6"><b>Envío</b> · por cuenta del cliente (ver datos para la guía en las notas)</td></tr>' : '<tr class="ship"><td></td><td></td><td><b>Envío</b></td><td></td><td></td><td class="c">1</td><td class="r">' + money(t.envio) + '</td><td class="r"><b>' + money(t.envio) + '</b></td></tr>') + '</tbody></table>' +
     '<div class="bottom"><div class="notes"><div class="t">NOTAS Y CONDICIONES</div>' + (notes || '<div style="color:var(--muted)">Sin comentarios seleccionados.</div>') + '</div>' +
-    '<div class="totals">' + (t.desc > 0 ? '<div class="ln"><span>' + esc(descLabel(q)) + '</span><span>−' + money(t.desc) + '</span></div>' : '') + '<div class="ln"><span>Subtotal</span><span>' + money(t.subtotal) + '</span></div><div class="ln"><span>IVA ' + Math.round(q.rates.iva * 100) + '%</span><span>' + money(t.iva) + '</span></div><hr><div class="ln big"><span>TOTAL ' + q.moneda + '</span><span>' + money(t.total) + '</span></div></div></div></div>' +
+    '<div class="totals">' + (t.desc > 0 ? '<div class="ln"><span>' + esc(descLabel(q)) + '</span><span>−' + money(t.desc) + '</span></div>' : '') + (t.minAdj > 0 ? '<div class="ln"><span>Ajuste por pedido mínimo</span><span>' + money(t.minAdj) + '</span></div>' : '') + '<div class="ln"><span>Subtotal</span><span>' + money(t.subtotal) + '</span></div><div class="ln"><span>IVA ' + Math.round(q.rates.iva * 100) + '%</span><span>' + money(t.iva) + '</span></div><hr><div class="ln big"><span>TOTAL ' + q.moneda + '</span><span>' + money(t.total) + '</span></div></div></div></div>' +
     refSectionHTML() +
     '<div class="pg-foot"><span><b style="color:#fff">CAE 3D Print</b> · Toluca, Estado de México</span><span>WhatsApp +52 452 121 3657 · cae3dprint.proyectos@gmail.com</span></div></div>';
   renderSummary(); fitPreview(); scheduleBucket();
@@ -2905,10 +2915,11 @@ function buildPDF(quote) {
   font(6.8, true); txt('#5A6870'); doc.text('NOTAS Y CONDICIONES', M + 12, y + 16, { charSpace: 0.6 });
   let ny = y + 31; font(8.6, false); txt('#1C252B');
   nLines.forEach((ls) => { doc.text(ls, M + 12, ny); ny += ls.length * 12 + 2; });
-  const dy = t.desc > 0 ? 20 : 0, boxH = 96 + dy;
+  const dyD = t.desc > 0 ? 20 : 0, dyM = t.minAdj > 0 ? 20 : 0, dy = dyD + dyM, boxH = 96 + dy;
   const tx = W - M - 210; fill('#111518'); doc.roundedRect(tx, y, 210, boxH, 5, 5, 'F');
   font(9.5, false); txt('#E3E9EC');
-  if (dy) { const dl = doc.splitTextToSize(descLabel(quote), 120)[0]; doc.text(dl, tx + 14, y + 22); doc.text('−' + money(t.desc), tx + 196, y + 22, { align: 'right' }); }
+  if (dyD) { const dl = doc.splitTextToSize(descLabel(quote), 120)[0]; doc.text(dl, tx + 14, y + 22); doc.text('−' + money(t.desc), tx + 196, y + 22, { align: 'right' }); }
+  if (dyM) { doc.text('Ajuste por pedido mínimo', tx + 14, y + 22 + dyD); doc.text(money(t.minAdj), tx + 196, y + 22 + dyD, { align: 'right' }); }
   doc.text('Subtotal', tx + 14, y + 22 + dy); doc.text(money(t.subtotal), tx + 196, y + 22 + dy, { align: 'right' });
   doc.text('IVA ' + Math.round(quote.rates.iva * 100) + '%', tx + 14, y + 42 + dy); doc.text(money(t.iva), tx + 196, y + 42 + dy, { align: 'right' });
   drawc('#3A4A54'); doc.line(tx + 14, y + 54 + dy, tx + 196, y + 54 + dy);
@@ -3049,10 +3060,14 @@ function pubRangeUSD(v) { v = Number(v) || 0; const tc = Number(q && q.rates && 
 function isEn() { return document.documentElement.lang === 'en'; }
 function pubR10(v) { return '$' + (Math.round(v / 10) * 10).toLocaleString('es-MX'); }
 function pubRange(v) { v = Number(v) || 0; if (v <= 0) return '$0'; return pubR10(v * (1 - PUB_SPREAD)) + ' – ' + pubR10(v * (1 + PUB_SPREAD)); }
+function pubSubTxt(d, usd) {
+  if (d.t && d.t.minAdj > 0) { return usd ? pubU(d.sub / (Number(q && q.rates && q.rates.tc) || 18.3)) : '$' + Math.round(d.sub).toLocaleString('es-MX'); }
+  return usd ? pubRangeUSD(d.sub) : pubRange(d.sub);
+}
 function pubData() {
   const ok = q ? q.parts.filter((p) => p.ok) : [];
   const t = ok.length ? totals(q) : null;
-  const sub = t ? r2(t.base - t.desc) : 0;   // parts and paint, before VAT, no shipping
+  const sub = t ? r2(t.base - t.desc + (t.minAdj || 0)) : 0;   // parts and paint, before VAT, no shipping
   return { ok, t, sub, n: ok.reduce((a, p) => a + (Number(p.qty) || 0), 0) };
 }
 function updateQbar() {
@@ -3061,7 +3076,7 @@ function updateQbar() {
   $('#qbPreview').hidden = curStep === 1;
   const d = pubData();
   if (!d.ok.length) { el.textContent = '$0'; $('#qbInfo').textContent = 'Paso ' + curStep + ' de 3 · sube tus piezas'; return; }
-  el.innerHTML = pubRange(d.sub) + ' <em class="qusd">MXN</em><span class="qusd2">≈ ' + pubRangeUSD(d.sub) + ' USD</span>';
+  el.innerHTML = pubSubTxt(d, false) + ' <em class="qusd">MXN</em><span class="qusd2">≈ ' + pubSubTxt(d, true) + ' USD</span>';
   $('#qbInfo').textContent = 'Paso ' + curStep + ' de 3 · ' + d.n + ' pieza' + (d.n === 1 ? '' : 's') + ' · + IVA, estimado';
 }
 function renderDatosSum() {}
@@ -3077,14 +3092,14 @@ function renderPub() {
   const d = pubData();
   if (!d.ok.length) { box.innerHTML = '<p class="hint">Sube tus piezas para ver un precio estimado al momento.</p>'; return; }
   box.innerHTML = '<ul class="pub-list">' + d.ok.map((p) => { const m = metricsOf(p); return '<li><span>' + esc(shortName(p.name, 40)) + '<small>' + Math.round(m.dx) + ' × ' + Math.round(m.dy) + ' × ' + Math.round(m.dz) + ' mm</small></span><b>× ' + esc(p.qty) + '</b></li>'; }).join('') + '</ul>' +
-    '<div class="pub-tot"><span>Precio estimado</span><div class="cur2"><div><b>' + pubRange(d.sub) + '</b><small>MXN + IVA</small></div><div><b>' + pubRangeUSD(d.sub) + '</b><small>USD + IVA</small></div></div><small>Sin envío · tipo de cambio $' + (Number(q.rates.tc) || 18.3).toFixed(2) + ' MXN/USD</small></div>' +
+    '<div class="pub-tot"><span>Precio estimado</span><div class="cur2"><div><b>' + pubSubTxt(d, false) + '</b><small>MXN + IVA</small></div><div><b>' + pubSubTxt(d, true) + '</b><small>USD + IVA</small></div></div><small>Sin envío · tipo de cambio $' + (Number(q.rates.tc) || 18.3).toFixed(2) + ' MXN/USD</small><small>' + (d.t && d.t.minAdj > 0 ? 'Se aplicó el pedido mínimo de $500 MXN.' : 'Pedido mínimo: $500 MXN.') + '</small></div>' +
     (q.entrega ? '<div class="pub-lead">Entrega estimada: <b>' + esc(q.entrega) + '</b></div>' : '');
 }
 function pubText() {
   const d = pubData(), v = (id) => ($(id).value || '').trim(), en = isEn(), tr = (x) => (en && window.__trCot ? window.__trCot(x) : x);
   const L = [en ? "Hi CAE 3D Print, I'd like a quote for these parts in MJF (Nylon 12):" : 'Hola CAE 3D Print, quiero cotizar estas piezas en MJF (Nylon 12):', ''];
   d.ok.forEach((p) => { const m = metricsOf(p), n = Number(p.qty) || 0; L.push('• ' + p.name + ' — ' + n + (en ? (n == 1 ? ' pc' : ' pcs') : (n == 1 ? ' pza' : ' pzas')) + ' — ' + Math.round(m.dx) + '×' + Math.round(m.dy) + '×' + Math.round(m.dz) + ' mm' + (p.hollow ? (en ? ' (hollowed)' : ' (ahuecada)') : '') + (p.post === 'pintura' ? (en ? ' (paint)' : ' (pintura)') : '')); });
-  L.push('', (en ? 'Estimate from the web quote tool: ' : 'Estimado del cotizador web: ') + pubRange(d.sub) + ' MXN + ' + (en ? 'VAT' : 'IVA') + '  (≈ ' + pubRangeUSD(d.sub) + ' USD)');
+  L.push('', (en ? 'Estimate from the web quote tool: ' : 'Estimado del cotizador web: ') + pubSubTxt(d, false) + ' MXN + ' + (en ? 'VAT' : 'IVA') + '  (≈ ' + pubSubTxt(d, true) + ' USD)');
   if (q.entrega) L.push((en ? 'Estimated delivery: ' : 'Entrega estimada: ') + tr(q.entrega));
   L.push('', (en ? 'Name: ' : 'Nombre: ') + v('#q_cliente'));
   if (v('#q_empresa')) L.push((en ? 'Company: ' : 'Empresa: ') + v('#q_empresa'));
@@ -3097,6 +3112,7 @@ function pubText() {
 function pubSend(kind) {
   if (!q.parts.some((p) => p.ok)) { flash('Primero sube al menos una pieza.', 'warn'); setStep(1, true); return; }
   if (!$('#q_cliente').value.trim()) { $('#q_cliente').classList.add('need'); flash('Escribe tu nombre para enviar la solicitud.', 'warn'); setStep(2, true); $('#q_cliente').focus(); return; }
+  try { gtag('event', 'generate_lead', { method: 'cotizador_' + kind }); } catch (e) {}
   const txt = pubText();
   if (kind === 'mail') location.href = 'mailto:' + PUB_MAIL + '?subject=' + encodeURIComponent((isEn() ? 'MJF quote request — ' : 'Solicitud de cotización MJF — ') + $('#q_cliente').value.trim()) + '&body=' + encodeURIComponent(txt);
   else window.open('https://wa.me/' + PUB_WA + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
@@ -3136,7 +3152,7 @@ function pubInit() {
 
 /* ---- ES/EN: same approach as the main site (shared 'cae_lang' key) ---- */
 (function () {
-  const E = {"Envío por":"Shipping by","ETN (autobús)":"ETN (bus)","Sin envío / lo paga el cliente":"No shipping / paid by the customer","Envío (en la moneda elegida)":"Shipping (in the chosen currency)","Sin costo de envío en la cotización (lo paga o recoge el cliente).":"No shipping cost in the quote (the customer pays or picks up).","Motivo (opcional, sale en el PDF)":"Reason (optional, shown in the PDF)","Ej. Querétaro 76120":"E.g. Querétaro 76120","Aviso de privacidad":"Privacy notice",
+  const E = {"Pedido mínimo: $500 MXN.":"Minimum order: $500 MXN.","Se aplicó el pedido mínimo de $500 MXN.":"The $500 MXN minimum order was applied.","Ajuste por pedido mínimo":"Minimum order adjustment","Envío por":"Shipping by","ETN (autobús)":"ETN (bus)","Sin envío / lo paga el cliente":"No shipping / paid by the customer","Envío (en la moneda elegida)":"Shipping (in the chosen currency)","Sin costo de envío en la cotización (lo paga o recoge el cliente).":"No shipping cost in the quote (the customer pays or picks up).","Motivo (opcional, sale en el PDF)":"Reason (optional, shown in the PDF)","Ej. Querétaro 76120":"E.g. Querétaro 76120","Aviso de privacidad":"Privacy notice",
     'Cotizador': 'Quote tool', 'Tecnología': 'Technology', 'Casos de éxito': 'Case studies', 'Contacto': 'Contact', 'Inicio': 'Home',
     'Cotizador en línea · MJF Nylon 12': 'Online quote tool · MJF Nylon 12',
     'Cotizador en línea · Impresión 3D MJF en Nylon 12': 'Online quote tool · MJF 3D printing in Nylon 12',

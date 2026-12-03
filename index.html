@@ -3,6 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-1XNTRLBWEQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-1XNTRLBWEQ');
+</script>
+<script>
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||typeof gtag!=='function')return;var h=a.getAttribute('href')||'';
+if(h.indexOf('wa.me')>-1)gtag('event','click_whatsapp',{link_id:a.id||'link'});else if(h.indexOf('tel:')===0)gtag('event','click_phone');else if(h.indexOf('mailto:')===0)gtag('event','click_email');});
+</script>
 <title>CAE 3D Print — Manufactura aditiva industrial</title>
 <meta name="description" content="Impresión 3D industrial con HP Multi Jet Fusion en Nylon 12, desde Toluca. Cotiza en línea, entrega típica de 3 a 5 días* y atención por WhatsApp.">
 <link rel="canonical" href="https://casl3d.github.io/CAE3D-Print/">
@@ -1865,6 +1876,7 @@
     if (desc) msg += `Descripción: ${desc}\n`;
     msg += `Archivo 3D: ${fileName} (lo adjunto en este chat)`;
     const waUrl = 'https://wa.me/524521213657?text=' + encodeURIComponent(msg);
+    try { gtag('event', 'generate_lead', { method: 'form_sitio' }); } catch (e) {}
 
     const mailSubject = 'Solicitud de cotización' + (company ? ' - ' + company : ' - ' + name);
     let mailBody = `Nombre: ${name}
